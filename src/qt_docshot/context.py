@@ -237,9 +237,19 @@ class SceneContext:
         return record
 
     def cleanup(self) -> None:
-        """Closes any widgets mounted through `ctx.mount()`."""
+        """Closes any still-valid widgets mounted through `ctx.mount()`."""
         for widget in reversed(self._mounted):
             try:
+                if qt_compat.BINDING_NAME == "PySide6":
+                    import shiboken6
+
+                    if not shiboken6.isValid(widget):
+                        continue
+                elif qt_compat.BINDING_NAME == "PyQt6":
+                    from PyQt6 import sip
+
+                    if sip.isdeleted(widget):
+                        continue
                 widget.close()
                 widget.deleteLater()
             except Exception:
