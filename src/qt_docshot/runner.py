@@ -62,6 +62,12 @@ def _resolve_snap_path(
 def _ensure_qapplication(mode: str) -> Any:
     if mode == "offscreen":
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        # On Windows, Qt's offscreen plugin looks in QT_QPA_FONTDIR instead of GDI/DirectWrite;
+        # without it, every glyph renders as a tofu box (□□□).
+        if os.name == "nt" and "QT_QPA_FONTDIR" not in os.environ:
+            win_fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+            if win_fonts.is_dir():
+                os.environ["QT_QPA_FONTDIR"] = str(win_fonts)
     qt_compat.ensure_qt_loaded()
     app = qt_compat.QtWidgets.QApplication.instance()
     if app is None:

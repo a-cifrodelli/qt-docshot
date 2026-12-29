@@ -82,8 +82,11 @@ class SceneContext:
         self.records: list[SnapRecord] = []
 
     def mount(self, widget: Any, *, size: tuple[int, int] | None = None) -> Any:
-        """Resizes, shows (non-blocking), and flushes Qt layout events for `widget`."""
+        """Resizes, shows (non-blocking, off-viewport in native mode), and flushes Qt layout events."""
         w, h = size or self.size
+        wa_enum = getattr(qt_compat.QtCore.Qt, "WidgetAttribute", qt_compat.QtCore.Qt)
+        if hasattr(wa_enum, "WA_DontShowOnScreen"):
+            widget.setAttribute(wa_enum.WA_DontShowOnScreen, True)
         widget.resize(w, h)
         widget.show()
         self._primary_widget = widget
