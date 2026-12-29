@@ -82,17 +82,21 @@ class SceneContext:
         self.records: list[SnapRecord] = []
 
     def mount(self, widget: Any, *, size: tuple[int, int] | None = None) -> Any:
-        """Resizes, shows (non-blocking, off-viewport in native mode), and flushes Qt layout events."""
+        """Resizes, shows off-viewport (preserving real native resize/layout events), and flushes Qt events."""
         w, h = size or self.size
         wa_enum = getattr(qt_compat.QtCore.Qt, "WidgetAttribute", qt_compat.QtCore.Qt)
-        if hasattr(wa_enum, "WA_DontShowOnScreen"):
-            widget.setAttribute(wa_enum.WA_DontShowOnScreen, True)
+        if hasattr(wa_enum, "WA_ShowWithoutActivating"):
+            widget.setAttribute(wa_enum.WA_ShowWithoutActivating, True)
+        # Move off-screen instead of WA_DontShowOnScreen so Qt still delivers real
+        # native resizeEvent / LayoutRequest events to QScrollArea and QTextBrowser children.
+        widget.move(-32000, -32000)
         widget.resize(w, h)
         widget.show()
         self._primary_widget = widget
         if widget not in self._mounted:
             self._mounted.append(widget)
-        self.wait(30)
+        self.app.sendPostedEvents(None, 0)
+        self.wait(40)
         return widget
 
     def wait(self, ms: int) -> None:
@@ -189,7 +193,13 @@ class SceneContext:
             self.mount(widget)
 
         settle = self.default_wait_ms if wait_ms is None else max(0, int(wait_ms))
+        self.app.sendPostedEvents(None, 0)
+        self.app.processEvents()
+        if widget.layout() is not None:
+            widget.layout().activate()
         self.wait(settle)
+        self.app.sendPostedEvents(None, 0)
+        self.app.processEvents()
 
         png_bytes, width, height = _grab_widget_png_bytes(widget)
         digest = hashlib.sha256(png_bytes).hexdigest()
