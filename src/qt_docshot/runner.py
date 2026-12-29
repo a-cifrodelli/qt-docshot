@@ -4,6 +4,7 @@ from __future__ import annotations
 import inspect
 import json
 import os
+import shutil
 import tempfile
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
@@ -194,17 +195,15 @@ class CaptureRunner:
                 theme=theme,
             )
 
-        with tempfile.TemporaryDirectory(
-            prefix=f"qt_docshot_{spec.scene_id}_",
-            ignore_cleanup_errors=True,
-        ) as tmp_str:
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f"qt_docshot_{spec.scene_id}_"))
+        try:
             ctx = SceneContext(
                 app=app,
                 scene_id=spec.scene_id,
                 theme=theme,
                 size=size,
                 default_wait_ms=wait_ms,
-                tmp_dir=Path(tmp_str),
+                tmp_dir=tmp_dir,
                 path_resolver=_resolver,
                 check_only=check_only,
                 strict_check=strict_check,
@@ -241,3 +240,5 @@ class CaptureRunner:
                         )
                 ctx.cleanup()
                 summary.records.extend(ctx.records)
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
