@@ -250,8 +250,14 @@ class SceneContext:
 
                     if sip.isdeleted(widget):
                         continue
+                wa_enum = getattr(qt_compat.QtCore.Qt, "WidgetAttribute", qt_compat.QtCore.Qt)
+                deletes_on_close = bool(
+                    hasattr(wa_enum, "WA_DeleteOnClose")
+                    and widget.testAttribute(wa_enum.WA_DeleteOnClose)
+                )
                 widget.close()
-                widget.deleteLater()
+                if not deletes_on_close:
+                    widget.deleteLater()
             except Exception:
                 pass
         self._mounted.clear()
