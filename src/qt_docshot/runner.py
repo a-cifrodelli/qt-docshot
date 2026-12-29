@@ -188,7 +188,10 @@ class CaptureRunner:
                 theme=theme,
             )
 
-        with tempfile.TemporaryDirectory(prefix=f"qt_docshot_{spec.scene_id}_") as tmp_str:
+        with tempfile.TemporaryDirectory(
+            prefix=f"qt_docshot_{spec.scene_id}_",
+            ignore_cleanup_errors=True,
+        ) as tmp_str:
             ctx = SceneContext(
                 app=app,
                 scene_id=spec.scene_id,
